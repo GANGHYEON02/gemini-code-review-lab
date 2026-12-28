@@ -33,7 +33,7 @@ public class HelloService {
         if (message == null) {
             return current;
         }
-        return repository.save(current.withMessage(requireMessage(message)));
+        return current;
     }
 
     public void delete(long id) {
