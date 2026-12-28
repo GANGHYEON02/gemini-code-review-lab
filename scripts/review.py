@@ -14,7 +14,7 @@ API = "https://api.github.com"
 MARKER = "<!-- gemini-code-review-lab:"
 MAX_FILES = 40
 MAX_DIFF_CHARS = 40000
-MODEL = "gemini-2.5-flash-lite"
+MODEL = "gemini-3.5-flash-lite"
 
 
 def http_json(url, token=None, method="GET", body=None, extra_headers=None):
