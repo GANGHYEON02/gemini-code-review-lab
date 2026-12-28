@@ -22,7 +22,7 @@ class ReviewTests(unittest.TestCase):
     def test_pr_uses_head_sha_and_lists_changed_files(self):
         event = {"pull_request": {"number": 7, "draft": False, "head": {"sha": "a" * 40}}}
         with patch.object(review, "api", return_value=[{"filename": "sample/cart.py", "patch": "+bug"}]) as get:
-            change = review.collect_changes("pull_request_target", event, "owner/repo", "token")
+            change = review.collect_changes("pull_request", event, "owner/repo", "token")
         self.assertEqual((change["kind"], change["number"], change["sha"]), ("pr", 7, "a" * 40))
         self.assertIn("pulls/7/files", get.call_args.args[1])
 
