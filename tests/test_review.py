@@ -9,6 +9,34 @@ from scripts import review
 
 
 class ReviewTests(unittest.TestCase):
+    def test_seatops_rules_apply_only_to_seatops_repository(self):
+        sample_rules = review.load_review_rules("GANGHYEON02/gemini-code-review-lab")
+        seatops_rules = review.load_review_rules("SeatOps/SeatOps-BE")
+        self.assertIn("공통 코드 리뷰 기준", sample_rules)
+        self.assertNotIn("seat-guard:", sample_rules)
+        self.assertIn("seat-guard:", seatops_rules)
+        self.assertIn("끝나지 않은 수업의 예약", seatops_rules)
+
+    def test_gemini_receives_rules_and_diff_without_running_changed_code(self):
+        response = {
+            "candidates": [{
+                "finishReason": "STOP",
+                "content": {"parts": [{"text": '{"summary":"검토 완료","findings":[]}'}]},
+            }]
+        }
+        with patch.object(review, "http_json", return_value=response) as request:
+            result = review.review_with_gemini(
+                "File: sample/hello.py\n@@ -1 +1 @@\n-old\n+new",
+                "test-key",
+                "SeatOps/SeatOps-BE",
+            )
+        prompt = request.call_args.kwargs["body"]["contents"][0]["parts"][0]["text"]
+        self.assertEqual(result["findings"], [])
+        self.assertIn("<review_rules>", prompt)
+        self.assertIn("seat-guard:", prompt)
+        self.assertIn("<untrusted_diff>", prompt)
+        self.assertIn("sample/hello.py", prompt)
+
     def test_diff_limits_only_report_reviewed_paths(self):
         files = [
             {"filename": "sample/cart.py", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"},
