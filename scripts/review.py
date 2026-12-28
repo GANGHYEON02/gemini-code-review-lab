@@ -41,7 +41,7 @@ def api(repo, path, token):
 
 
 def collect_changes(event_name, event, repo, token):
-    if event_name == "pull_request_target":
+    if event_name == "pull_request":
         pr = event["pull_request"]
         if pr.get("draft"):
             return None
