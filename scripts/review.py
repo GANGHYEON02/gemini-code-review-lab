@@ -56,6 +56,14 @@ def collect_changes(event_name, event, repo, token):
         return {"kind": "pr", "number": number, "sha": sha, "files": files}
 
     if event_name == "push":
+        ref = event.get("ref", "")
+        if not ref.startswith("refs/heads/"):
+            return None
+        branch = ref.removeprefix("refs/heads/")
+        owner = repo.split("/", 1)[0]
+        head = urllib.parse.quote(f"{owner}:{branch}", safe="")
+        if api(repo, f"pulls?state=open&head={head}", token):
+            return None  # The PR event reviews this branch's new head instead.
         before, after = event["before"], event["after"]
         if event.get("deleted") or before == "0" * 40:
             return None
@@ -170,7 +178,7 @@ def main():
         return 0
     change = collect_changes(event_name, event, repo, token)
     if change is None:
-        append_summary("검토 대상 없음: 초안 PR, 삭제된 브랜치 또는 최초 push입니다.")
+        append_summary("검토 대상 없음: 초안 PR, 삭제된 브랜치, 최초 push 또는 열린 PR에서 처리할 push입니다.")
         return 0
     if change["kind"] == "pr" and existing_comment(repo, change["number"], change["sha"], token):
         append_summary("이 커밋은 이미 PR에 검토 댓글을 남겼습니다.")
