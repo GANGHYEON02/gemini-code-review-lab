@@ -29,7 +29,7 @@ class ReviewTests(unittest.TestCase):
     def test_missing_secret_makes_no_network_call(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "event.json"
-            path.write_text(json.dumps({"before": "a" * 40, "after": "b" * 40}), encoding="utf-8")
+            path.write_text(json.dumps({"ref": "refs/heads/main", "before": "a" * 40, "after": "b" * 40}), encoding="utf-8")
             env = {
                 "GITHUB_EVENT_NAME": "push", "GITHUB_EVENT_PATH": str(path),
                 "GITHUB_REPOSITORY": "owner/repo", "GITHUB_TOKEN": "token", "GEMINI_API_KEY": "",
@@ -39,6 +39,12 @@ class ReviewTests(unittest.TestCase):
                 review.main()
             get.assert_not_called()
             self.assertIn("미실행", Path(env["GITHUB_STEP_SUMMARY"]).read_text(encoding="utf-8"))
+
+    def test_push_with_open_pr_is_reviewed_by_pr_event(self):
+        event = {"ref": "refs/heads/feature/cart", "before": "a" * 40, "after": "b" * 40}
+        with patch.object(review, "api", return_value=[{"number": 1}]) as get:
+            self.assertIsNone(review.collect_changes("push", event, "owner/repo", "token"))
+        self.assertIn("owner%3Afeature%2Fcart", get.call_args.args[1])
 
 
 if __name__ == "__main__":

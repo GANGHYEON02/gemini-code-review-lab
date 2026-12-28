@@ -2,7 +2,7 @@ name: Gemini code review
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
